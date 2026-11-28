@@ -4,7 +4,7 @@ import wasmURL from "esbuild-wasm/esbuild.wasm?url";
 import { useState, useEffect, useRef } from "react";
 import { unpkgPathPlugin } from "./plugins/unpkg-path-plugin";
 import { fetchPlugin } from "./plugins/fetch-plugin";
-
+import CodeEditor from "./components/code-editor";
 let initPromise: Promise<void> | null = null;
 const initEsbuild = () => {
   if (!initPromise) {
@@ -59,9 +59,15 @@ const App = () => {
 
   return (
     <div>
-      <textarea onChange={(e) => setInput(e.target.value)} value={input} />
+      <CodeEditor />
+      <textarea
+        onChange={(e) => {
+          setInput(e.target.value);
+        }}
+        value={input}
+      />
       <div>
-        <button onClick={onClick}>Submit</button>
+        <button onClick={onClick}>Submit</button>{" "}
       </div>
       <iframe
         srcDoc={html}

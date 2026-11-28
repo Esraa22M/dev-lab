@@ -11,7 +11,7 @@ export const fetchPlugin = (inputCode: string) => {
     setup(build: esbuild.PluginBuild) {
       build.onLoad({ filter: /(^index\.js$)/ }, () => {
         return {
-          loader: "jsx",
+          loader: "tsx",
           contents: inputCode,
         };
       });
