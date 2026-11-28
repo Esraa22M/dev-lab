@@ -1,0 +1,70 @@
+import * as esbuild from "esbuild-wasm";
+import axios from "axios";
+import localforage from "localforage";
+
+const fileCache = localforage.createInstance({
+  name: "fileCache",
+});
+export const fetchPlugin = (inputCode: string) => {
+  return {
+    name: "fetch-plugin",
+    setup(build: esbuild.PluginBuild) {
+      build.onLoad({ filter: /(^index\.js$)/ }, () => {
+        return {
+          loader: "jsx",
+          contents: inputCode,
+        };
+      });
+      build.onLoad({ filter: /.*/ }, async (args: any) => {
+        const cachedItem = await fileCache.getItem<esbuild.OnLoadResult>(
+          args.path,
+        );
+        if (cachedItem) {
+          return cachedItem;
+        }
+      });
+      build.onLoad({ filter: /\.css$/ }, async (args: any) => {
+        const { data, request } = await axios.get(args.path);
+        const escaped = data
+          .replace(/\\/g, "\\\\")
+          .replace(/\n/g, "")
+          .replace(/"/g, '\\"')
+          .replace(/'/g, "\\'");
+
+        const content = `const style = document.createElement('style');
+           style.innerText ='${escaped}';
+           document.head.appendChild(style)
+        `;
+        console.log(args.path);
+        //store response in the cache.
+        console.log(request, "request:");
+        const result: esbuild.OnLoadResult = {
+          loader: "jsx",
+          contents: content,
+          resolveDir: new URL("./", request.responseURL).pathname,
+        };
+        await fileCache.setItem(args.path, result);
+        return result;
+      });
+
+      build.onLoad({ filter: /.*/ }, async (args: any) => {
+        /*check if we have already fetched this file.
+        and if it is in the cache.
+        if it is return it immediately.*/
+
+        const { data, request } = await axios.get(args.path);
+
+        console.log(args.path);
+        //store response in the cache.
+        console.log(request, "request:");
+        const result: esbuild.OnLoadResult = {
+          loader: "jsx",
+          contents: data,
+          resolveDir: new URL("./", request.responseURL).pathname,
+        };
+        await fileCache.setItem(args.path, result);
+        return result;
+      });
+    },
+  };
+};

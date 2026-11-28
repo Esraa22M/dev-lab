@@ -1,4 +1,72 @@
-import { StrictMode } from "react";
+import * as esbuild from "esbuild-wasm";
 import { createRoot } from "react-dom/client";
+import wasmURL from "esbuild-wasm/esbuild.wasm?url";
+import { useState, useEffect, useRef } from "react";
+import { unpkgPathPlugin } from "./plugins/unpkg-path-plugin";
+import { fetchPlugin } from "./plugins/fetch-plugin";
 
-createRoot(document.getElementById("root")!).render(<StrictMode></StrictMode>);
+let initPromise: Promise<void> | null = null;
+const initEsbuild = () => {
+  if (!initPromise) {
+    initPromise = esbuild.initialize({ wasmURL, worker: true });
+  }
+  return initPromise;
+};
+
+const App = () => {
+  const iframe = useRef<any>("");
+  const ref = useRef(false);
+  const [input, setInput] = useState("");
+  const [code, setCode] = useState("");
+
+  useEffect(() => {
+    initEsbuild().then(() => {
+      ref.current = true;
+    });
+  }, []);
+
+  const onClick = async () => {
+    if (!ref.current) return;
+
+    const result = await esbuild.build({
+      entryPoints: ["index.js"],
+      bundle: true,
+      write: false,
+      plugins: [unpkgPathPlugin(), fetchPlugin(input)],
+      define: { "process.env.NODE_ENV": '"development"' },
+    });
+    iframe.current.contentWindow.postMessage(result.outputFiles[0].text, "*");
+  };
+  const html = `
+    <html>
+      <head></head>
+      <body>
+        <div id="root"></div>
+        <script>
+            window.addEventListener('message',
+            (event)=>{
+              eval(event.data);
+            }, false)
+            
+        </script>
+      </body>
+    </html>
+  `;
+
+  return (
+    <div>
+      <textarea onChange={(e) => setInput(e.target.value)} value={input} />
+      <div>
+        <button onClick={onClick}>Submit</button>
+      </div>
+      <pre>{code}</pre>
+      <iframe srcDoc={html} sandbox="allow-scripts" ref={iframe} />
+    </div>
+  );
+};
+
+// const html = `
+//   <h1>Local Html Document</h1>
+// `;
+const root = createRoot(document.querySelector("#root")!);
+root.render(<App />);
