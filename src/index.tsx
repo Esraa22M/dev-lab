@@ -17,7 +17,6 @@ const App = () => {
   const iframe = useRef<any>("");
   const ref = useRef(false);
   const [input, setInput] = useState("");
-  const [code, setCode] = useState("");
 
   useEffect(() => {
     initEsbuild().then(() => {
@@ -27,7 +26,7 @@ const App = () => {
 
   const onClick = async () => {
     if (!ref.current) return;
-
+    iframe.current.srcdoc = html;
     const result = await esbuild.build({
       entryPoints: ["index.js"],
       bundle: true,
@@ -43,11 +42,16 @@ const App = () => {
       <body>
         <div id="root"></div>
         <script>
-            window.addEventListener('message',
-            (event)=>{
-              eval(event.data);
-            }, false)
-            
+      window.addEventListener('message', (event) => {
+        try {
+          eval(event.data);
+        } catch (err) {
+          const root = document.querySelector('#root');
+          root.innerHTML = '<div style="color: red;"><h4>Runtime Error</h4>' + err + '</div>';
+          console.error(err);
+        }
+      }, false);
+                  
         </script>
       </body>
     </html>
@@ -59,8 +63,12 @@ const App = () => {
       <div>
         <button onClick={onClick}>Submit</button>
       </div>
-      <pre>{code}</pre>
-      <iframe srcDoc={html} sandbox="allow-scripts" ref={iframe} />
+      <iframe
+        srcDoc={html}
+        sandbox="allow-scripts"
+        ref={iframe}
+        title="preview-code"
+      />
     </div>
   );
 };
