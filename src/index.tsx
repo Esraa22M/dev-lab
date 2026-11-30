@@ -59,13 +59,13 @@ const App = () => {
 
   return (
     <div>
-      <CodeEditor />
-      <textarea
+      <CodeEditor intialValue={input} onChange={(vale) => setInput(vale)} />
+      {/* <textarea
         onChange={(e) => {
           setInput(e.target.value);
         }}
         value={input}
-      />
+      /> */}
       <div>
         <button onClick={onClick}>Submit</button>{" "}
       </div>
