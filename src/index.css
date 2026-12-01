@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@theme {
+  --color-ink-950: #0d0907;
+  --color-ink-900: #242331;
+  --color-ink-800: #22223b;
+
+  --color-choc-700: #533e2d;
+  --color-choc-600: #a27035;
+  --color-choc-500: #7f4f24;
+  --color-caramel: #2b2d42;
+  --color-caffe: #9c6644;
+  --color-cream: #f3e9dc;
+}
+
+@layer base {
+  body {
+    @apply bg-ink-900 text-cream;
+  }
+}

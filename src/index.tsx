@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { unpkgPathPlugin } from "./plugins/unpkg-path-plugin";
 import { fetchPlugin } from "./plugins/fetch-plugin";
 import CodeEditor from "./components/code-editor";
+import "./index.css";
 let initPromise: Promise<void> | null = null;
 const initEsbuild = () => {
   if (!initPromise) {
