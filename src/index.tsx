@@ -6,6 +6,7 @@ import { unpkgPathPlugin } from "./plugins/unpkg-path-plugin";
 import { fetchPlugin } from "./plugins/fetch-plugin";
 import CodeEditor from "./components/code-editor";
 import "./index.css";
+import CodePreview from "./components/code-preview";
 let initPromise: Promise<void> | null = null;
 const initEsbuild = () => {
   if (!initPromise) {
@@ -15,10 +16,10 @@ const initEsbuild = () => {
 };
 
 const App = () => {
-  const iframe = useRef<any>("");
   const ref = useRef(false);
   const [input, setInput] = useState("");
-
+  const lastBundled = useRef<String | null>(null);
+  const [code, setCode] = useState<any>("");
   useEffect(() => {
     initEsbuild().then(() => {
       ref.current = true;
@@ -27,61 +28,33 @@ const App = () => {
 
   const onClick = async () => {
     if (!ref.current) return;
-    iframe.current.srcdoc = html;
-    const result = await esbuild.build({
-      entryPoints: ["index.js"],
-      bundle: true,
-      write: false,
-      plugins: [unpkgPathPlugin(), fetchPlugin(input)],
-      define: { "process.env.NODE_ENV": '"development"' },
-    });
-    iframe.current.contentWindow.postMessage(result.outputFiles[0].text, "*");
+    try {
+      if (lastBundled.current === input) return;
+      const result = await esbuild.build({
+        entryPoints: ["index.js"],
+        bundle: true,
+        write: false,
+        plugins: [unpkgPathPlugin(), fetchPlugin(input)],
+        define: { "process.env.NODE_ENV": '"development"' },
+      });
+      lastBundled.current = input;
+      console.log("2. bundled:", result.outputFiles[0].text.slice(0, 200));
+      setCode(result.outputFiles[0].text);
+    } catch (err) {
+      console.error("build failed:", err);
+    }
   };
-  const html = `
-    <html>
-      <head></head>
-      <body>
-        <div id="root"></div>
-        <script>
-      window.addEventListener('message', (event) => {
-        try {
-          eval(event.data);
-        } catch (err) {
-          const root = document.querySelector('#root');
-          root.innerHTML = '<div style="color: red;"><h4>Runtime Error</h4>' + err + '</div>';
-          console.error(err);
-        }
-      }, false);
-                  
-        </script>
-      </body>
-    </html>
-  `;
 
   return (
     <div>
       <CodeEditor intialValue={input} onChange={(vale) => setInput(vale)} />
-      {/* <textarea
-        onChange={(e) => {
-          setInput(e.target.value);
-        }}
-        value={input}
-      /> */}
       <div>
-        <button onClick={onClick}>Submit</button>{" "}
+        <button onClick={onClick}>Submit</button>
       </div>
-      <iframe
-        srcDoc={html}
-        sandbox="allow-scripts"
-        ref={iframe}
-        title="preview-code"
-      />
+      <CodePreview bundledCode={code} />
     </div>
   );
 };
 
-// const html = `
-//   <h1>Local Html Document</h1>
-// `;
 const root = createRoot(document.querySelector("#root")!);
 root.render(<App />);
