@@ -1,19 +1,166 @@
 @import "tailwindcss";
-@theme {
-  --color-ink-950: #0d0907;
-  --color-ink-900: #242331;
-  --color-ink-800: #22223b;
+/* ===== Reset ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-  --color-choc-700: #533e2d;
-  --color-choc-600: #a27035;
-  --color-choc-500: #d95d39;
-  --color-caramel: #2b2d42;
-  --color-caffe: #cca43b;
-  --color-cream: #f3e9dc;
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+textarea {
+  resize: none;
+}
+
+/* ===== Global scrollbar ===== */
+
+/* Firefox فقط */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c1c1c1 transparent;
+  }
+}
+
+/* Chrome / Edge / Safari */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+*::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #a0a0a0;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+*::-webkit-scrollbar-button:single-button {
+  display: none;
+}
+
+*::-webkit-scrollbar-button:start:decrement,
+*::-webkit-scrollbar-button:end:increment {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* 1. Define the scrollbar dimensions */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+/* 2. Style the track and thumb so the scrollbar remains visible */
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 5px;
+}
+
+/* 3. Remove the arrow buttons */
+::-webkit-scrollbar-button {
+  display: none;
+}
+@theme {
+  /* Original colors */
+  --color-ink-800: #2d2d2f;
+  --color-choc-500: #4d0e12;
+
+  /* Rose Taupe */
+  --color-rose-900: #71303f;
+  --color-rose-800: #8f3d50;
+  --color-rose-700: #b34f68;
+  --color-rose-600: #d46b82;
+  --color-rose-500: #71303f;
+  --color-rose-400: #849653;
+
+  /* Chocolate & Caramel */
+  --color-brown-900: #402820;
+  --color-brown-800: #603b32;
+  --color-brown-700: #80503d;
+  --color-brown-600: #a66a49;
+  --color-brown-500: #c58a5b;
+  --color-brown-400: #d8a878;
+
+  /* Baby Blue & Denim */
+  --color-blue-900: #26465f;
+  --color-blue-800: #315b7d;
+  --color-blue-700: #477fa6;
+  --color-blue-600: #69a5ce;
+  --color-blue-500: #91c5e5;
+  --color-blue-400: #b5ddf1;
+
+  /* Olive & Sage */
+  --color-olive-900: #343d2c;
+  --color-olive-800: #46513a;
+  --color-olive-700: #637348;
+  --color-olive-600: #849653;
+  --color-olive-500: #a4b66a;
+  --color-olive-400: #c3ce8a;
+
+  /* Butter Yellow */
+  --color-butter-700: #b77a25;
+  --color-butter-600: #d69a35;
+  --color-butter-500: #f0bd58;
+
+  /* Terracotta */
+  --color-terra-700: #a84930;
+  --color-terra-600: #c65e3d;
+  --color-terra-500: #e17d55;
+
+  /* Peach */
+  --color-peach-700: #c56c55;
+  --color-peach-600: #df896d;
+  --color-peach-500: #f0aa8e;
+
+  /* Neutrals */
+  --color-cream: #f5efc6;
+  --color-beige: #ddc1a3;
+  --color-taupe: #a58a7c;
+
+  /* Original background */
+  --color-ink-700: #393b43;
+  --color-ink-600: #25272c;
 }
 
 @layer base {
   body {
-    @apply bg-ink-900 text-cream;
+    @apply bg-ink-800 text-cream;
   }
 }

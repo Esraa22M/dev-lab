@@ -1,0 +1,50 @@
+import * as esbuild from "esbuild-wasm";
+import wasmURL from "esbuild-wasm/esbuild.wasm?url";
+import { unpkgPathPlugin } from "./plugins/unpkg-path-plugin";
+import { fetchPlugin } from "./plugins/fetch-plugin";
+let initPromise: Promise<void> | null = null;
+let lastBundled: string | null = null;
+let lastResult: string = "";
+const initEsbuild = () => {
+  if (!initPromise) {
+    initPromise = esbuild.initialize({ wasmURL, worker: true });
+  }
+  return initPromise;
+};
+export type BuildError = {
+  text: string;
+  line: number;
+  column: number;
+  length: number;
+};
+
+type BundleResult = { code: string; err: string; errors: BuildError[] };
+export default async (rowCode: string): Promise<BundleResult> => {
+  await initEsbuild();
+
+  if (lastBundled === rowCode) return { code: lastResult, err: "", errors: [] };
+  try {
+    const result = await esbuild.build({
+      entryPoints: ["index.js"],
+      bundle: true,
+      write: false,
+      plugins: [unpkgPathPlugin(), fetchPlugin(rowCode)],
+      define: { "process.env.NODE_ENV": '"development"' },
+    });
+    lastBundled = rowCode;
+    lastResult = result.outputFiles[0].text;
+    return { code: lastResult, err: "", errors: [] };
+  } catch (err: any) {
+    const errors: BuildError[] = (err.errors ?? [])
+      .filter((e: any) => e.location && e.location.file === "a:index.js")
+      .map((e: any) => ({
+        text: e.text,
+        line: e.location.line,
+        column: e.location.column,
+        length: e.location.length || 1,
+      }));
+    console.log("raw:", JSON.stringify(err.errors?.[0]?.location, null, 2));
+
+    return { code: "", err: (err as Error).message, errors };
+  }
+};
