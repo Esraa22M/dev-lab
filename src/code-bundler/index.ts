@@ -19,24 +19,25 @@ export type BuildError = {
 };
 
 type BundleResult = { code: string; err: string; errors: BuildError[] };
-export default async (rowCode: string): Promise<BundleResult> => {
+export default async (files: Record<string, string>): Promise<BundleResult> => {
   await initEsbuild();
+  const key = JSON.stringify(files);
 
-  if (lastBundled === rowCode) return { code: lastResult, err: "", errors: [] };
+  if (lastBundled === key) return { code: lastResult, err: "", errors: [] };
   try {
     const result = await esbuild.build({
       entryPoints: ["index.js"],
       bundle: true,
       write: false,
-      plugins: [unpkgPathPlugin(), fetchPlugin(rowCode)],
+      plugins: [unpkgPathPlugin(files), fetchPlugin(files)],
       define: { "process.env.NODE_ENV": '"development"' },
     });
-    lastBundled = rowCode;
+    lastBundled = key;
     lastResult = result.outputFiles[0].text;
     return { code: lastResult, err: "", errors: [] };
   } catch (err: any) {
     const errors: BuildError[] = (err.errors ?? [])
-      .filter((e: any) => e.location && e.location.file === "a:index.js")
+      .filter((e: any) => e.location && e.location.file === "user:index.tsx")
       .map((e: any) => ({
         text: e.text,
         line: e.location.line,

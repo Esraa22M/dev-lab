@@ -3,5 +3,9 @@ export const ActionType = {
   DELETE_EDITOR: "delete_editor",
   INSERT_EDITOR_BEFORE: "insert_editor_before",
   UPDATE_EDITOR: "update_editor",
+  UPDATE_FILE: "update_file",
+  CREATE_FILE: "create_file",
+  OPEN_FILE: "open_file",
+  DELETE_FILE: "delete_file",
 } as const;
 export type ActionType = (typeof ActionType)[keyof typeof ActionType];

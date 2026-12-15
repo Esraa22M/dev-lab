@@ -1,9 +1,13 @@
 import { ActionType } from "../action-types";
 import type {
+  CreateFileAction,
   DeleteEditorAction,
+  DeleteFileAction,
   InsertEditorBeforeAction,
   MoveEditorAction,
+  OpenFileAction,
   UpdateEditorAction,
+  UpdateFileAction,
   directions,
 } from "../actions";
 import type { EditorTypes } from "../editor";
@@ -48,4 +52,18 @@ export const insertEditorBefore = (
       type,
     },
   };
+};
+export const updateFile = (path: string, content: string): UpdateFileAction => {
+  return { type: ActionType.UPDATE_FILE, payload: { path, content } };
+};
+
+export const createFile = (path: string): CreateFileAction => {
+  return { type: ActionType.CREATE_FILE, payload: { path } };
+};
+
+export const openFile = (path: string): OpenFileAction => {
+  return { type: ActionType.OPEN_FILE, payload: { path } };
+};
+export const deleteFile = (path: string): DeleteFileAction => {
+  return { type: ActionType.DELETE_FILE, payload: { path } };
 };

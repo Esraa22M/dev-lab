@@ -5,15 +5,12 @@ import localforage from "localforage";
 const fileCache = localforage.createInstance({
   name: "fileCache",
 });
-export const fetchPlugin = (inputCode: string) => {
+export const fetchPlugin = (files: Record<string, string>) => {
   return {
     name: "fetch-plugin",
     setup(build: esbuild.PluginBuild) {
-      build.onLoad({ filter: /(^index\.js$)/ }, () => {
-        return {
-          loader: "tsx",
-          contents: inputCode,
-        };
+      build.onLoad({ filter: /.*/, namespace: "user" }, (args: any) => {
+        return { loader: "tsx", contents: files[args.path] };
       });
       build.onLoad({ filter: /.*/ }, async (args: any) => {
         try {

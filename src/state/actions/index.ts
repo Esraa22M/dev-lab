@@ -25,8 +25,31 @@ export interface InsertEditorBeforeAction {
   type: typeof ActionType.INSERT_EDITOR_BEFORE;
   payload: { id: string; type: EditorTypes };
 }
+export interface UpdateFileAction {
+  type: typeof ActionType.UPDATE_FILE;
+  payload: { path: string; content: string };
+}
+
+export interface CreateFileAction {
+  type: typeof ActionType.CREATE_FILE;
+  payload: { path: string };
+}
+
+export interface OpenFileAction {
+  type: typeof ActionType.OPEN_FILE;
+  payload: { path: string };
+}
+
+export interface DeleteFileAction {
+  type: typeof ActionType.DELETE_FILE;
+  payload: { path: string };
+}
 export type Action =
   | MoveEditorAction
   | DeleteEditorAction
   | UpdateEditorAction
-  | InsertEditorBeforeAction;
+  | InsertEditorBeforeAction
+  | UpdateFileAction
+  | CreateFileAction
+  | OpenFileAction
+  | DeleteFileAction;

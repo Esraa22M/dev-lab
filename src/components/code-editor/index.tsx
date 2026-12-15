@@ -17,11 +17,13 @@ interface CodeEditorProps {
   intialValue: string;
   onChange: (value: string) => void;
   errors: BuildError[];
+  path: string;
 }
 const CodeEditor: React.FC<CodeEditorProps> = ({
   intialValue,
   onChange,
   errors,
+  path,
 }) => {
   const editerRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -30,9 +32,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     configureManco(monaco);
     editerRef.current = editor;
     monacoRef.current = monaco;
-    editor.onDidChangeModelContent(() => {
-      onChange(editor.getValue());
-    });
+    // editor.onDidChangeModelContent(() => {
+    //   onChange(editor.getValue());
+    // });
     editor.addAction({
       id: "format-code",
       label: "Format Code",
@@ -87,11 +89,11 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       <MonacoEditor
         value={intialValue}
         height="100%"
-
+        path={path}
         language="tsx"
-        path="main.tsx"
         onMount={onEditorDidMount}
         options={editorOptions}
+        onChange={(value) => onChange(value ?? "")}
         beforeMount={handleBeforeMount}
       />
     </div>
