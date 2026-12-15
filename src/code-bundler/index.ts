@@ -48,3 +48,19 @@ export default async (rowCode: string): Promise<BundleResult> => {
     return { code: "", err: (err as Error).message, errors };
   }
 };
+export const checkSyntax = async (rawCode: string): Promise<BuildError[]> => {
+  await initEsbuild();
+  try {
+    await esbuild.transform(rawCode, { loader: "tsx" });
+    return [];
+  } catch (err: any) {
+    return (err.errors ?? [])
+      .filter((e: any) => e.location)
+      .map((e: any) => ({
+        text: e.text,
+        line: e.location.line,
+        column: e.location.column,
+        length: e.location.length || 1,
+      }));
+  }
+};
