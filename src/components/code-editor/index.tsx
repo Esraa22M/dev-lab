@@ -33,6 +33,15 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     editor.onDidChangeModelContent(() => {
       onChange(editor.getValue());
     });
+    editor.addAction({
+      id: "format-code",
+      label: "Format Code",
+      contextMenuGroupId: "1_modification",
+      contextMenuOrder: 1.5,
+      run: () => {
+        onFormatHandler();
+      },
+    });
 
     editor.getModel()?.updateOptions({ tabSize: 2 });
   };
@@ -74,16 +83,11 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     shikiToMonaco(highlighter, monaco);
   };
   return (
-    <div className="relative">
-      <button
-        onClick={onFormatHandler}
-        className="absolute top-4 right-4 z-10 rounded bg-choc-500 px-3 py-1 text-sm font-medium text-cream hover:bg-cream hover:text-ink-950"
-      >
-        Format
-      </button>
+    <div className="relative h-full">
       <MonacoEditor
         value={intialValue}
-        height="500px"
+        height="100%"
+
         language="tsx"
         path="main.tsx"
         onMount={onEditorDidMount}
