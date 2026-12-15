@@ -44,6 +44,10 @@ export interface DeleteFileAction {
   type: typeof ActionType.DELETE_FILE;
   payload: { path: string };
 }
+export interface CloseFileAction {
+  type: typeof ActionType.CLOSE_FILE;
+  payload: { path: string };
+}
 export type Action =
   | MoveEditorAction
   | DeleteEditorAction
@@ -52,4 +56,5 @@ export type Action =
   | UpdateFileAction
   | CreateFileAction
   | OpenFileAction
-  | DeleteFileAction;
+  | DeleteFileAction
+  | CloseFileAction;

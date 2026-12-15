@@ -9,6 +9,8 @@ import { useAction } from "../hooks/use-action";
 import ActionBar from "./action-bar/action-bar";
 import { useTypedSelector } from "../hooks/use-typed-selector";
 import { checkSyntax } from "../code-bundler";
+import FileTabs from "./file-tabs/file-tabs";
+import FileTree from "./file-tree/file-tree";
 type BundleResult = { code: string; err: string; errors: BuildError[] };
 interface EditorLayoutProps {
   editor: Editor;
@@ -62,24 +64,15 @@ export const EditorLayout: React.FC = () => {
 
   return (
     <div style={{ height: "100vh", background: "#1e1e1e" }}>
-      // فوق الـ CodeEditor مؤقتاً، هنشيله لما نعمل الـ tabs
-      <div>
-        <button
-          onClick={() => {
-            // prompt مؤقت لحد ما نعمل input حقيقي في الـ file tree
-            const name = prompt("File name (e.g. Button.tsx)");
-            // لو اليوزر داس cancel أو سابه فاضي، منعملش حاجة
-            if (name) createFile(name);
-          }}
-        >
-          New File
-        </button>
-        <button onClick={() => openFile("index.tsx")}>index.tsx</button>
-        <button onClick={() => openFile("App.tsx")}>App.tsx</button>
-      </div>
       <Group orientation="horizontal" style={{ height: "100%" }}>
+        <Panel defaultSize="15%" minSize="10%">
+          <FileTree />
+        </Panel>
+        <Separator style={verticalHandle} />
         <Panel defaultSize="50%" minSize="20%">
           <div className="relative h-full">
+            <FileTabs />
+
             {/* <ActionBar id={editor.id} /> */}
             <CodeEditor
               intialValue={content}
