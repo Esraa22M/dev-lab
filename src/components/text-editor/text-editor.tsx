@@ -3,6 +3,7 @@ import "./text-editor.css";
 import { useEffect, useState, useRef } from "react";
 import type { Editor } from "../../state";
 import { useAction } from "../../hooks/use-action";
+import ActionBar from "../action-bar/action-bar";
 interface TextEditorProps {
   editor: Editor;
 }
@@ -29,7 +30,8 @@ const TextEditor: React.FC<TextEditorProps> = ({ editor }) => {
   }, []);
   if (editing)
     return (
-      <div ref={ref} className="text-editor ">
+      <div ref={ref} className="text-editor relative ">
+        <ActionBar id={editor.id} />
         <MDEditor
           value={editor.content}
           onChange={(val) => updateEditor(editor.id, val || "")}
@@ -39,10 +41,11 @@ const TextEditor: React.FC<TextEditorProps> = ({ editor }) => {
   return (
     <div
       onClick={() => setEditing(true)}
-      className="text-editor h-screen w-full"
+      className="text-editor h-screen w-full relative"
     >
+      <ActionBar id={editor.id} />
       <MDEditor.Markdown
-        source={editor.content}
+        source={editor.content || "Click here to edit!!"}
         style={{ whiteSpace: "pre-wrap" }}
       />
     </div>

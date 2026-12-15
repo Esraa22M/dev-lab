@@ -13,5 +13,5 @@ function App() {
   return <div>Write your code here</div>;
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(<App />);
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
 `;

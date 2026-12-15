@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./index.css";
 import { EditorLayout } from "./components/editer-layout";
 import TextEditor from "./components/text-editor/text-editor";
