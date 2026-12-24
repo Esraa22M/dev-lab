@@ -11,11 +11,15 @@ import { useTypedSelector } from "../hooks/use-typed-selector";
 import { checkSyntax } from "../code-bundler";
 import FileTabs from "./file-tabs/file-tabs";
 import FileTree from "./file-tree/file-tree";
+import TextEditor from "./text-editor/text-editor";
+import { ActivityBar } from "./activity-bar/activity-bar";
+import { getFileKind } from "../utils/random-ids";
 type BundleResult = { code: string; err: string; errors: BuildError[] };
 interface EditorLayoutProps {
   editor: Editor;
 }
 
+const items = [{ id: "files", label: "Files", icon: "fa-regular fa-copy" }];
 export const EditorLayout: React.FC = () => {
   const { files, activePath } = useTypedSelector((state) => state.files);
   const content = activePath ? (files[activePath] ?? "") : "";
@@ -25,10 +29,18 @@ export const EditorLayout: React.FC = () => {
     err: "",
     errors: [],
   });
+  const [activeSidebar, setActiveSidebar] = useState<string | null>("files");
+  const onSelectActivity = (id: string) =>
+    setActiveSidebar((current) => (current === id ? null : id));
   const [errors, setErrors] = useState<BuildError[]>([]);
   const { updateFile, createFile, openFile } = useAction();
-
+  const isMarkdown = activePath?.endsWith(".md") ?? false;
+  const isCss = activePath?.endsWith(".css") ?? false;
   useEffect(() => {
+    if (kind !== "code" || isCss) {
+      setErrors([]);
+      return;
+    }
     let cancelled = false;
 
     checkSyntax(content).then((errs) => {
@@ -61,34 +73,70 @@ export const EditorLayout: React.FC = () => {
     width: 1,
     background: isDragging ? "#3b82f6" : "#e9e0e0",
   };
+  const kind = activePath ? getFileKind(activePath) : null;
 
   return (
-    <div style={{ height: "100vh", background: "#1e1e1e" }}>
-      <Group orientation="horizontal" style={{ height: "100%" }}>
-        <Panel defaultSize="15%" minSize="10%">
-          <FileTree />
-        </Panel>
-        <Separator style={verticalHandle} />
-        <Panel defaultSize="50%" minSize="20%">
-          <div className="relative h-full">
-            <FileTabs />
+    <div style={{ height: "100vh", background: "#1e1e1e" }} className="flex">
+      <div className="flex h-screen border-r border-bg-white/20">
+        <ActivityBar
+          items={items}
+          activeId={activeSidebar}
+          onSelect={onSelectActivity}
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <Group orientation="horizontal" style={{ height: "100%" }}>
+          <>
+            {activeSidebar === "files" && (
+              <Panel defaultSize="15%" minSize="10%">
+                <FileTree />
+              </Panel>
+            )}
+          </>
+          <Separator style={verticalHandle} />
+          <Panel defaultSize="50%" minSize="20%">
+            <div className="relative h-full">
+              <FileTabs />
 
-            {/* <ActionBar id={editor.id} /> */}
-            <CodeEditor
-              intialValue={content}
-              path={activePath ?? "untitled.tsx"}
+              {/* <ActionBar id={editor.id} /> */}
+              {kind === "markdown" && <TextEditor key={activePath} />}
+              {kind === "code" && (
+                <CodeEditor
+                  language={activePath?.endsWith(".css") ? "css" : "tsx"}
 
-              onChange={(vale) => {
-                if (activePath) updateFile(activePath, vale);
-              }}
-              errors={errors}
-            />
-          </div>
-        </Panel>
-        <Separator onPointerDown={startDrag} style={verticalHandle} />
+                  intialValue={content}
+                  path={activePath ?? "untitled.tsx"}
 
-        <CodePreview bundledCode={bundledC.code} error={bundledC.err} />
-      </Group>
+                  onChange={(vale) => {
+                    if (activePath) updateFile(activePath, vale);
+                  }}
+                  errors={errors}
+                />
+              )}
+              {kind === "text" && (
+                <textarea
+                  key={activePath}
+                  value={content}
+                  onChange={(e) =>
+                    activePath && updateFile(activePath, e.target.value)
+                  }
+                  className="h-full w-full resize-none bg-transparent p-3 font-mono text-sm text-cream outline-none"
+                />
+              )}
+              {kind === null && (
+                <div className="flex h-full items-center justify-center text-cream/50">
+                  Open a file to start editing.
+                </div>
+              )}
+            </div>
+          </Panel>
+          <Separator onPointerDown={startDrag} style={verticalHandle} />
+
+          {!isMarkdown && (
+            <CodePreview bundledCode={bundledC.code} error={bundledC.err} />
+          )}
+        </Group>
+      </div>
     </div>
   );
 };

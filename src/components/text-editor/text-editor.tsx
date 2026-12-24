@@ -4,11 +4,14 @@ import { useEffect, useState, useRef } from "react";
 import type { Editor } from "../../state";
 import { useAction } from "../../hooks/use-action";
 import ActionBar from "../action-bar/action-bar";
+import { useTypedSelector } from "../../hooks/use-typed-selector";
 interface TextEditorProps {
   editor: Editor;
 }
-const TextEditor: React.FC<TextEditorProps> = ({ editor }) => {
-  const { updateEditor } = useAction();
+const TextEditor: React.FC = () => {
+  const { files, activePath } = useTypedSelector((state) => state.files);
+  const content = activePath ? (files[activePath] ?? "") : "";
+  const { updateFile } = useAction();
   const [editing, setEditing] = useState<boolean>(false);
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -31,10 +34,12 @@ const TextEditor: React.FC<TextEditorProps> = ({ editor }) => {
   if (editing)
     return (
       <div ref={ref} className="text-editor relative ">
-        <ActionBar id={editor.id} />
+        {/* <ActionBar id={editor.id} /> */}
         <MDEditor
-          value={editor.content}
-          onChange={(val) => updateEditor(editor.id, val || "")}
+          value={content}
+          onChange={(val) => {
+            if (activePath) updateFile(activePath, val || "");
+          }}
         />
       </div>
     );
@@ -43,9 +48,9 @@ const TextEditor: React.FC<TextEditorProps> = ({ editor }) => {
       onClick={() => setEditing(true)}
       className="text-editor h-screen w-full relative"
     >
-      <ActionBar id={editor.id} />
+      {/* <ActionBar id={editor.id} /> */}
       <MDEditor.Markdown
-        source={editor.content || "Click here to edit!!"}
+        source={content || "Click here to edit!!"}
         style={{ whiteSpace: "pre-wrap" }}
       />
     </div>

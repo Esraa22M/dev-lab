@@ -18,12 +18,26 @@ interface CodeEditorProps {
   onChange: (value: string) => void;
   errors: BuildError[];
   path: string;
+  language: string;
 }
+let shikiReady: Promise<void> | null = null;
+const setupShiki = (monaco: Monaco) => {
+  if (!shikiReady) {
+    shikiReady = createHighlighter({
+      themes: [createTheme()],
+      langs: ["javascript", "jsx", "tsx", "typescript", "css", "markdown"],
+    }).then((highlighter) => {
+      shikiToMonaco(highlighter, monaco);
+    });
+  }
+  return shikiReady;
+};
 const CodeEditor: React.FC<CodeEditorProps> = ({
   intialValue,
   onChange,
   errors,
   path,
+  language,
 }) => {
   const editerRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -37,6 +51,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     // });
     editor.addAction({
       id: "format-code",
+
       label: "Format Code",
       contextMenuGroupId: "1_modification",
       contextMenuOrder: 1.5,
@@ -46,12 +61,19 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     });
 
     editor.getModel()?.updateOptions({ tabSize: 2 });
+    setupShiki(monaco).then(() => monaco.editor.setTheme("rose-chocolate"));
   };
   const onFormatHandler = async () => {
-    const unformatedText = editerRef.current?.getModel()?.getValue();
+    const editor = editerRef.current;
+    const model = editor?.getModel();
+    if (!editor || !model) return;
     try {
-      const formated = await formatCode(unformatedText ?? "");
-      editerRef.current?.setValue(formated);
+      const formatted = await formatCode(model.getValue());
+      editor.pushUndoStop();
+      editor.executeEdits("format", [
+        { range: model.getFullModelRange(), text: formatted },
+      ]);
+      editor.pushUndoStop();
     } catch (err) {
       console.log(err);
     }
@@ -74,15 +96,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
       })),
     );
   }, [errors]);
-  const handleBeforeMount: BeforeMount = async (monaco: Monaco) => {
+  const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
     monaco.languages.register({ id: "tsx" });
-
-    const highlighter = await createHighlighter({
-      themes: [createTheme()],
-      langs: ["javascript", "jsx", "tsx", "typescript"],
-    });
-
-    shikiToMonaco(highlighter, monaco);
+    setupShiki(monaco);
   };
   return (
     <div className="relative h-full">
@@ -90,7 +106,8 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         value={intialValue}
         height="100%"
         path={path}
-        language="tsx"
+        theme="rose-chocolate" // جديد: السطر ده بس
+        language={language}
         onMount={onEditorDidMount}
         options={editorOptions}
         onChange={(value) => onChange(value ?? "")}

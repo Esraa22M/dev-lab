@@ -1,3 +1,5 @@
+import type { FileKind } from "../state/types/file-type";
+
 export const randomId = (): string => {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
@@ -15,3 +17,12 @@ function App() {
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
 `;
+export const getExt = (path: string) =>
+  path.includes(".") ? path.split(".").pop()!.toLowerCase() : "";
+
+export const getFileKind = (path: string): FileKind => {
+  const ext = getExt(path);
+  if (["tsx", "ts", "jsx", "js", "css"].includes(ext)) return "code";
+  if (ext === "md") return "markdown";
+  return "text";
+};

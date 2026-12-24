@@ -10,6 +10,26 @@ export const fetchPlugin = (files: Record<string, string>) => {
     name: "fetch-plugin",
     setup(build: esbuild.PluginBuild) {
       build.onLoad({ filter: /.*/, namespace: "user" }, (args: any) => {
+        // if (args.path.endsWith(".css")) {
+        //   const escaped = files[args.path]
+        //     .replace(/\\/g, "\\\\")
+        //     .replace(/\n/g, "\\n")
+        //     .replace(/"/g, '\\"');
+        //   return {
+        //     loader: "js",
+        //     contents: `const style = document.createElement("style");
+        //     style.innerText = "${escaped}";
+        //     document.head.appendChild(style);`,
+        //   };
+        // }
+        if (args.path.endsWith(".css")) {
+          return {
+            loader: "js",
+            contents: `const style = document.createElement("style");
+style.textContent = ${JSON.stringify(files[args.path])};
+document.head.appendChild(style);`,
+          };
+        }
         return { loader: "tsx", contents: files[args.path] };
       });
       build.onLoad({ filter: /.*/ }, async (args: any) => {

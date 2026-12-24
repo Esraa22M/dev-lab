@@ -1,5 +1,6 @@
 import { useAction } from "../../hooks/use-action";
 import { useTypedSelector } from "../../hooks/use-typed-selector";
+import FileIcon from "../file-icon";
 const FileTree: React.FC = () => {
   const { files, activePath } = useTypedSelector((state) => state.files);
   const { openFile, deleteFile } = useAction();
@@ -13,10 +14,13 @@ const FileTree: React.FC = () => {
             key={path}
             onClick={() => openFile(path)}
             className={`group flex cursor-pointer items-center justify-between px-3 py-1 ${
-              path === activePath ? "bg-choc-500" : "hover:bg-choc-500/30"
+              path === activePath ? "bg-cream-500" : "hover:bg-cream-500/30"
             }`}
           >
-            <span>{path}</span>
+            <span className="flex items-center gap-2">
+              <FileIcon path={path} />
+              {path}
+            </span>
 
             {path !== "index.tsx" && (
               <button
