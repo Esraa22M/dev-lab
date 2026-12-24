@@ -25,7 +25,15 @@ const setupShiki = (monaco: Monaco) => {
   if (!shikiReady) {
     shikiReady = createHighlighter({
       themes: [createTheme()],
-      langs: ["javascript", "jsx", "tsx", "typescript", "css", "markdown"],
+      langs: [
+        "javascript",
+        "jsx",
+        "tsx",
+        "typescript",
+        "css",
+        "markdown",
+        "html",
+      ],
     }).then((highlighter) => {
       shikiToMonaco(highlighter, monaco);
     });

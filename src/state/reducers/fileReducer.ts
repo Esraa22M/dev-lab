@@ -2,7 +2,7 @@ import { produce } from "immer";
 import { ActionType } from "../action-types";
 import type { Action } from "../actions";
 import { INITIAL_CODE } from "../../utils/random-ids";
-
+import { TEMPLATE_FILES } from "../../utils/templates";
 interface FilesState {
   files: Record<string, string>;
   activePath: string | null;
@@ -10,11 +10,9 @@ interface FilesState {
 }
 
 const initialState: FilesState = {
-  files: {
-    "index.tsx": INITIAL_CODE,
-  },
+  files: TEMPLATE_FILES,
   activePath: "index.tsx",
-  openTabs: ["index.tsx"],
+  openTabs: ["index.tsx", "App.tsx"],
 };
 
 const filesReducer = produce(

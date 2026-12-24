@@ -31,6 +31,7 @@ export default async (files: Record<string, string>): Promise<BundleResult> => {
       write: false,
       plugins: [unpkgPathPlugin(files), fetchPlugin(files)],
       define: { "process.env.NODE_ENV": '"development"' },
+      jsx: "automatic",
     });
     lastBundled = key;
     lastResult = result.outputFiles[0].text;

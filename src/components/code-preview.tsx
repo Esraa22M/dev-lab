@@ -4,86 +4,200 @@ import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
 interface PreviewProps {
   bundledCode: string;
   error: string;
+  html?: string;
 }
-const html = `
-    <html>
-      <head></head>
-      <body>
-        <div id="root"></div>
-        <script>
-        ["log", "warn", "error"].forEach((type) => {
-          const original = console[type];
-          console[type] = (...args) => {
-            parent.postMessage(
-              { source: "preview", type, text: args.map(String).join(" ") },
-              "*"
-            );
-            original(...args);
-          };
-        });
-        const handleError = (err)=>{
-            const root = document.querySelector('#root');
-            root.innerHTML = '<div style="color: red;"><h4>Runtime Error</h4>' + err + '</div>';
-            console.error(err);
-        }
 
-        window.addEventListener("error", (e) => {
-          e.preventDefault();
-          handleError( e.message);
-        });
-      window.addEventListener('message', (event) => {
+type Log = {
+  type: string;
+  text: string;
+};
+
+const RUNTIME_SCRIPT = `
+<script>
+(function () {
+  ["log", "warn", "error"].forEach((type) => {
+    const original = console[type];
+
+    console[type] = (...args) => {
+      const text = args.map((arg) => {
         try {
-          eval(event.data);
-        } catch (err) {
-         handleError(err)
+          return typeof arg === "object"
+            ? JSON.stringify(arg)
+            : String(arg);
+        } catch {
+          return String(arg);
         }
-      }, false);
-                  
-        </script>
-      </body>
-    </html>
-  `;
-type Log = { type: string; text: string };
+      }).join(" ");
 
-const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
-  const iframe = useRef<any>("");
+      parent.postMessage(
+        {
+          source: "preview",
+          type,
+          text
+        },
+        "*"
+      );
+
+      original.apply(console, args);
+    };
+  });
+
+  const handleError = (message) => {
+    const root = document.querySelector("#root");
+
+    if (root) {
+      const errorBox = document.createElement("pre");
+
+      errorBox.style.color = "red";
+      errorBox.style.padding = "12px";
+      errorBox.textContent = "Runtime Error: " + message;
+
+      root.replaceChildren(errorBox);
+    }
+
+    console.error(message);
+  };
+
+  window.addEventListener("error", (event) => {
+    event.preventDefault();
+    handleError(event.message);
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    handleError(
+      event.reason?.message || String(event.reason)
+    );
+  });
+
+  window.addEventListener("message", (event) => {
+    if (
+      event.source !== parent ||
+      typeof event.data !== "string"
+    ) {
+      return;
+    }
+
+    try {
+      const script = document.createElement("script");
+
+      script.textContent = event.data;
+
+      document.body.appendChild(script);
+    } catch (err) {
+      handleError(err.message || String(err));
+    }
+  });
+})();
+</script>
+`;
+
+const DEFAULT_HTML = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>
+`;
+
+const buildHtml = (userHtml: string) => {
+  const html = userHtml || DEFAULT_HTML;
+
+  if (html.includes("</body>")) {
+    return html.replace("</body>", `${RUNTIME_SCRIPT}</body>`);
+  }
+
+  if (html.includes("</html>")) {
+    return html.replace("</html>", `<body>${RUNTIME_SCRIPT}</body></html>`);
+  }
+
+  return `${html}${RUNTIME_SCRIPT}`;
+};
+
+const CodePreview: React.FC<PreviewProps> = ({
+  bundledCode,
+  error,
+  html: userHtml,
+}) => {
+  const iframe = useRef<HTMLIFrameElement>(null);
+
   const [isDragging, setIsDragging] = useState(false);
   const [logs, setLogs] = useState<Log[]>([]);
+  const [isConsoleCollapsed, setIsConsoleCollapsed] = useState(false);
+
+  const consoleRef = usePanelRef();
+
+  const fullHtml = buildHtml(userHtml ?? DEFAULT_HTML);
+
   const horizontalHandle = {
     height: 1,
     background: isDragging ? "#3b82f6" : "#f3efef",
   };
+
+  // Load iframe and execute bundled code
   useEffect(() => {
     const frame = iframe.current;
 
-    const handledLoad = () => frame.contentWindow.postMessage(bundledCode, "*");
-    frame.addEventListener("load", handledLoad, { once: true });
-    frame.srcdoc = html;
-    return () => removeEventListener("load", handledLoad);
-  }, [bundledCode]);
-  const startDrag = () => {
-    setIsDragging(true);
-    window.addEventListener("pointerup", () => setIsDragging(false), {
-      once: true,
-    });
-  };
-  // استقبال الـ logs من الـ iframe
-  useEffect(() => {
-    const handler = (e: MessageEvent) => {
-      if (e.data?.source === "preview") {
-        console.log("esraa");
-        setLogs((prev) => [...prev, { type: e.data.type, text: e.data.text }]);
-      }
+    if (!frame) return;
+
+    const handleLoad = () => {
+      frame.contentWindow?.postMessage(bundledCode, "*");
     };
+
+    frame.addEventListener("load", handleLoad);
+
+    frame.srcdoc = fullHtml;
+    frame.addEventListener("load", handleLoad);
+    setLogs([]);
+    frame.srcdoc = fullHtml;
+    return () => {
+      frame.removeEventListener("load", handleLoad);
+    };
+  }, [bundledCode, fullHtml]);
+
+  // Listen for iframe console messages
+  useEffect(() => {
+    const handler = (event: MessageEvent) => {
+      if (
+        event.source !== iframe.current?.contentWindow ||
+        event.data?.source !== "preview"
+      ) {
+        return;
+      }
+
+      setLogs((prev) => [
+        ...prev,
+        {
+          type: event.data.type,
+          text: event.data.text,
+        },
+      ]);
+    };
+
     window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
+
+    return () => {
+      window.removeEventListener("message", handler);
+    };
   }, []);
 
-  useEffect(() => {
-    setLogs([]);
-  }, [bundledCode]);
-  const consoleRef = usePanelRef();
-  const [isConsoleCollapsed, setIsConsoleCollapsed] = useState(false);
+  // Handle dragging
+  const startDrag = () => {
+    setIsDragging(true);
+
+    const stopDrag = () => {
+      setIsDragging(false);
+      window.removeEventListener("pointerup", stopDrag);
+    };
+
+    window.addEventListener("pointerup", stopDrag);
+  };
+
+  // Toggle console panel
   const toggleConsole = () => {
     if (consoleRef.current?.isCollapsed()) {
       consoleRef.current.expand();
@@ -91,14 +205,28 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
       consoleRef.current?.collapse();
     }
   };
+
   return (
     <Panel defaultSize="50%" minSize="20%">
       <Group orientation="vertical" style={{ height: "100%" }}>
         {/* Preview */}
-        <Panel defaultSize="30%" minSize="20%">
-          {error && <pre style={{ color: "red" }}>{error}</pre>}
+        <Panel defaultSize="70%" minSize="20%">
+          {error && (
+            <pre
+              style={{
+                color: "red",
+                padding: 10,
+                whiteSpace: "pre-wrap",
+              }}
+            >
+              {error}
+            </pre>
+          )}
 
           <iframe
+            ref={iframe}
+            title="preview-code"
+            sandbox="allow-scripts"
             style={{
               width: "100%",
               height: "100%",
@@ -106,48 +234,42 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
               background: "white",
               pointerEvents: isDragging ? "none" : "auto",
             }}
-            srcDoc={html}
-            sandbox="allow-scripts"
-            ref={iframe}
-            title="preview-code"
           />
         </Panel>
 
+        {/* Separator */}
         <Separator onPointerDown={startDrag} style={horizontalHandle} />
 
         {/* Console */}
         <Panel
           defaultSize="30%"
           minSize="10%"
-          collapsible // ➕ NEW: الحجم وهي مقفولة. من غيره الـ panel هتختفي خالص ومش هتلاقي حاجة تدوسي عليها
+          collapsible
           collapsedSize="32px"
-          // ➕ NEW: بتتنفذ كل ما الحجم يتغير (بالزرار أو بسحب الـ Separator)
-          // بنقرا الحالة الحالية ونحدّث الـ state عشان السهم
+          panelRef={consoleRef}
           onResize={() => {
             setIsConsoleCollapsed(consoleRef.current?.isCollapsed() ?? false);
           }}
-          panelRef={consoleRef}
         >
-          {/* 🔧 CHANGE: الـ div بقى flex column عشان الـ header فوق والمحتوى تحته */}
           <div
             style={{
               height: "100%",
               display: "flex",
-              flexDirection: "column", // 🔧 CHANGE: ترتيب عمودي
+              flexDirection: "column",
               background: "#fff",
               fontFamily: "monospace",
               fontSize: 13,
             }}
           >
-            {/* ➕ NEW: الـ header. زرار دايمًا ظاهر حتى لو الـ panel مقفولة */}
+            {/* Console Header */}
             <button
-              onClick={toggleConsole} // بيستدعي الـ function اللي عملناها في الخطوة 2
+              onClick={toggleConsole}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
-                height: 32, // لازم يساوي collapsedSize
-                flexShrink: 0, // عشان ما يتضغطش لما المساحة تقل
+                height: 32,
+                flexShrink: 0,
                 padding: "0 12px",
                 background: "transparent",
                 border: "none",
@@ -155,7 +277,6 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
                 cursor: "pointer",
               }}
             >
-              {/* ➕ NEW: السهم. بيلف -90 درجة لو الـ panel مقفولة */}
               <svg
                 width="12"
                 height="12"
@@ -164,7 +285,7 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
                   transform: isConsoleCollapsed
                     ? "rotate(-90deg)"
                     : "rotate(0deg)",
-                  transition: "transform 0.15s", // حركة ناعمة
+                  transition: "transform 0.15s",
                 }}
               >
                 <path
@@ -177,9 +298,14 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
               Console
             </button>
 
-            {/* 🔧 CHANGE: المحتوى بقى في div لوحده بـ flex: 1 ياخد باقي المساحة */}
-            {/* وشيلنا الـ <div>Console</div> القديمة لأن الـ header بقى بيعمل شغلها */}
-            <div style={{ flex: 1, overflow: "auto", padding: "0 12px 12px" }}>
+            {/* Console Content */}
+            <div
+              style={{
+                flex: 1,
+                overflow: "auto",
+                padding: "0 12px 12px",
+              }}
+            >
               {logs.length === 0 ? (
                 <div style={{ color: "#aaa" }}>No console output</div>
               ) : (
@@ -187,10 +313,17 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
                   <div
                     key={i}
                     style={{
-                      color: log.type === "error" ? "#dc2626" : "#222",
+                      color:
+                        log.type === "error"
+                          ? "#dc2626"
+                          : log.type === "warn"
+                            ? "#d97706"
+                            : "#222",
+                      whiteSpace: "pre-wrap",
+                      padding: "2px 0",
                     }}
                   >
-                    {log.text}
+                    [{log.type}] {log.text}
                   </div>
                 ))
               )}
@@ -201,4 +334,5 @@ const CodePreview: React.FC<PreviewProps> = ({ bundledCode, error }) => {
     </Panel>
   );
 };
+
 export default CodePreview;

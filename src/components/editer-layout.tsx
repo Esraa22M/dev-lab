@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import "./editer-layout.css";
 import CodePreview from "./code-preview";
@@ -13,7 +13,7 @@ import FileTabs from "./file-tabs/file-tabs";
 import FileTree from "./file-tree/file-tree";
 import TextEditor from "./text-editor/text-editor";
 import { ActivityBar } from "./activity-bar/activity-bar";
-import { getFileKind } from "../utils/random-ids";
+import { getFileKind, getLanguage } from "../utils/random-ids";
 type BundleResult = { code: string; err: string; errors: BuildError[] };
 interface EditorLayoutProps {
   editor: Editor;
@@ -35,9 +35,19 @@ export const EditorLayout: React.FC = () => {
   const [errors, setErrors] = useState<BuildError[]>([]);
   const { updateFile, createFile, openFile } = useAction();
   const isMarkdown = activePath?.endsWith(".md") ?? false;
-  const isCss = activePath?.endsWith(".css") ?? false;
+  const kind = activePath ? getFileKind(activePath) : null;
+
+  const codeFiles = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(files).filter(([p]) => /\.(tsx?|jsx?|css)$/.test(p)),
+      ),
+    [files],
+  );
+  const skipSyntax =
+    activePath?.endsWith(".css") || activePath?.endsWith(".html");
   useEffect(() => {
-    if (kind !== "code" || isCss) {
+    if (kind !== "code" || skipSyntax) {
       setErrors([]);
       return;
     }
@@ -50,7 +60,7 @@ export const EditorLayout: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [content]);
+  }, [content, kind, skipSyntax]);
   const startDrag = () => {
     setIsDragging(true);
     window.addEventListener("pointerup", () => setIsDragging(false), {
@@ -60,7 +70,7 @@ export const EditorLayout: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
-        const { code, err, errors } = await bundledCode(files);
+        const { code, err, errors } = await bundledCode(codeFiles);
         setCode({ code, err, errors });
       } catch (err) {
         setCode({ code: "", err: String(err), errors: [] });
@@ -68,13 +78,12 @@ export const EditorLayout: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [files]);
+  }, [codeFiles]);
   const verticalHandle = {
     width: 1,
     background: isDragging ? "#3b82f6" : "#e9e0e0",
   };
-  const kind = activePath ? getFileKind(activePath) : null;
-
+  console.log(activePath, kind, getLanguage(activePath ?? ""));
   return (
     <div style={{ height: "100vh", background: "#1e1e1e" }} className="flex">
       <div className="flex h-screen border-r border-bg-white/20">
@@ -102,8 +111,7 @@ export const EditorLayout: React.FC = () => {
               {kind === "markdown" && <TextEditor key={activePath} />}
               {kind === "code" && (
                 <CodeEditor
-                  language={activePath?.endsWith(".css") ? "css" : "tsx"}
-
+                  language={getLanguage(activePath ?? "")}
                   intialValue={content}
                   path={activePath ?? "untitled.tsx"}
 
@@ -133,7 +141,11 @@ export const EditorLayout: React.FC = () => {
           <Separator onPointerDown={startDrag} style={verticalHandle} />
 
           {!isMarkdown && (
-            <CodePreview bundledCode={bundledC.code} error={bundledC.err} />
+            <CodePreview
+              bundledCode={bundledC.code}
+              error={bundledC.err}
+              html={files["index.html"]}
+            />
           )}
         </Group>
       </div>

@@ -22,7 +22,7 @@ const FileTree: React.FC = () => {
               {path}
             </span>
 
-            {path !== "index.tsx" && (
+            {path !== "index.tsx" && path !== "index.html" && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
