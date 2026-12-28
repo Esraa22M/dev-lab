@@ -8,5 +8,7 @@ export const ActionType = {
   OPEN_FILE: "open_file",
   DELETE_FILE: "delete_file",
   CLOSE_FILE: "close_file",
+  CREATE_FOLDER: "create_folder",
+  DELETE_FOLDER: "delete_folder",
 } as const;
 export type ActionType = (typeof ActionType)[keyof typeof ActionType];

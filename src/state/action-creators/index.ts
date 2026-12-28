@@ -2,8 +2,10 @@ import { ActionType } from "../action-types";
 import type {
   CloseFileAction,
   CreateFileAction,
+  CreateFolderAction,
   DeleteEditorAction,
   DeleteFileAction,
+  DeleteFolderAction,
   InsertEditorBeforeAction,
   MoveEditorAction,
   OpenFileAction,
@@ -71,3 +73,12 @@ export const deleteFile = (path: string): DeleteFileAction => {
 export const closeFile = (path: string): CloseFileAction => {
   return { type: ActionType.CLOSE_FILE, payload: { path } };
 };
+export const createFolder = (path: string): CreateFolderAction => ({
+  type: ActionType.CREATE_FOLDER,
+  payload: { path },
+});
+
+export const deleteFolder = (path: string): DeleteFolderAction => ({
+  type: ActionType.DELETE_FOLDER,
+  payload: { path },
+});

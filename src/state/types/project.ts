@@ -8,6 +8,7 @@ export type Project = {
   status?: "active" | "completed";
   updatedAt: number;
   files: Record<string, string>;
+  folders?: string[];
 };
 
 export type ProjectsState = {

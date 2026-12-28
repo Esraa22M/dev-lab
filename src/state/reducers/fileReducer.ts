@@ -1,16 +1,19 @@
 import { produce } from "immer";
 import { ActionType } from "../action-types";
 import type { Action } from "../actions";
-import { INITIAL_CODE } from "../../utils/random-ids";
 import { TEMPLATE_FILES } from "../../utils/templates";
+import { addFolders, toPaths } from "../../utils/folders";
+
 interface FilesState {
   files: Record<string, string>;
+  folders: string[];
   activePath: string | null;
   openTabs: string[];
 }
 
 const initialState: FilesState = {
   files: TEMPLATE_FILES,
+  folders: [],
   activePath: "index.tsx",
   openTabs: ["index.tsx", "App.tsx"],
 };
@@ -32,6 +35,11 @@ const filesReducer = produce(
           if (!state.openTabs.includes(path)) state.openTabs.push(path);
           return;
         }
+        const parents = toPaths(path.split("/")).slice(0, -1);
+        // مينفعش فايل يبقى جوه فايل، أو ياخد اسم فولدر
+        if (parents.some((p) => p in state.files)) return;
+        if (state.folders?.includes(path)) return;
+        addFolders(state, parents);
         state.files[path] = "";
         state.activePath = path;
         state.openTabs.push(path);
@@ -57,6 +65,7 @@ const filesReducer = produce(
         }
         return;
       }
+
       case ActionType.CLOSE_FILE: {
         const { path } = action.payload;
         const index = state.openTabs.indexOf(path);
@@ -68,6 +77,33 @@ const filesReducer = produce(
         }
         return;
       }
+
+      case ActionType.CREATE_FOLDER: {
+        const paths = toPaths(action.payload.path.split("/"));
+        if (paths.some((p) => p in state.files)) return;
+        addFolders(state, paths);
+        return;
+      }
+
+      case ActionType.DELETE_FOLDER: {
+        const { path } = action.payload;
+        const prefix = path + "/"; // مسح "app" ميمسحش "app-utils"
+
+        Object.keys(state.files)
+          .filter((p) => p.startsWith(prefix))
+          .forEach((p) => delete state.files[p]);
+
+        state.folders = (state.folders ?? []).filter(
+          (f) => f !== path && !f.startsWith(prefix),
+        );
+        state.openTabs = state.openTabs.filter((p) => !p.startsWith(prefix));
+
+        if (state.activePath?.startsWith(prefix)) {
+          state.activePath = state.openTabs[0] ?? null;
+        }
+        return;
+      }
+
       default:
         return state;
     }

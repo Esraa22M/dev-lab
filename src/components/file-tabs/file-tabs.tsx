@@ -1,8 +1,10 @@
 import { useAction } from "../../hooks/use-action";
 import { useTypedSelector } from "../../hooks/use-typed-selector";
+
 const FileTabs: React.FC = () => {
   const { openTabs, activePath } = useTypedSelector((state) => state.files);
-  const { openFile, closeFile, createFile } = useAction();
+  const { openFile, closeFile } = useAction();
+
   return (
     <div className="flex overflow-x-auto bg-ink-950 text-sm">
       {openTabs.map((path) => (
@@ -21,15 +23,6 @@ const FileTabs: React.FC = () => {
             }}
           >
             ×
-          </button>
-          <button
-            onClick={() => {
-              const name = prompt("File name (e.g. Button.tsx)");
-              if (name) createFile(name);
-            }}
-            className="px-3 py-1 text-cream/60 hover:text-cream"
-          >
-            +
           </button>
         </div>
       ))}

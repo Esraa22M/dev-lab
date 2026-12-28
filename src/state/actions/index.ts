@@ -48,6 +48,15 @@ export interface CloseFileAction {
   type: typeof ActionType.CLOSE_FILE;
   payload: { path: string };
 }
+export interface CreateFolderAction {
+  type: typeof ActionType.CREATE_FOLDER;
+  payload: { path: string };
+}
+
+export interface DeleteFolderAction {
+  type: typeof ActionType.DELETE_FOLDER;
+  payload: { path: string };
+}
 export type Action =
   | MoveEditorAction
   | DeleteEditorAction
@@ -57,4 +66,6 @@ export type Action =
   | CreateFileAction
   | OpenFileAction
   | DeleteFileAction
-  | CloseFileAction;
+  | CloseFileAction
+  | CreateFolderAction
+  | DeleteFolderAction;

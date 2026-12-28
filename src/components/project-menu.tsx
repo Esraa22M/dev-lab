@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useTypedSelector } from "../hooks/use-typed-selector";
+import { downloadProject } from "../utils/download-project";
 
 const field =
   "w-full rounded-lg border border-white/10 bg-[#0b0e1f] px-3 py-2 text-white";
@@ -21,6 +22,13 @@ const ProjectMenu = ({ id }: { id: string }) => {
     setStatus(project.status ?? "active");
     setOpen(false);
     dialog.current?.showModal();
+  };
+
+  const download = () => {
+    setOpen(false);
+    downloadProject(project.name, project.files, project.folders).catch(
+      console.error,
+    );
   };
 
   const save = (e: React.FormEvent) => {
@@ -46,11 +54,13 @@ const ProjectMenu = ({ id }: { id: string }) => {
 
       {open && (
         <>
-          {/* click بره القايمة يقفلها */}
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 w-36 rounded-lg border border-white/10 bg-[#1a2040] py-1 shadow-xl">
+          <div className="absolute right-0 z-20 w-40 rounded-lg border border-white/10 bg-[#1a2040] py-1 shadow-xl">
             <button className={item} onClick={openSettings}>
               Settings
+            </button>
+            <button className={item} onClick={download}>
+              Download zip
             </button>
             <button
               className={`${item} text-red-400`}
