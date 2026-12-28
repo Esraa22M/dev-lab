@@ -1,3 +1,4 @@
+export type Role = "view" | "edit";
 export type Project = {
   id: string;
   name: string;
@@ -9,6 +10,9 @@ export type Project = {
   updatedAt: number;
   files: Record<string, string>;
   folders?: string[];
+  ownerId?: string;
+  memberEmails?: string[];
+  roles?: Record<string, Role>;
 };
 
 export type ProjectsState = {

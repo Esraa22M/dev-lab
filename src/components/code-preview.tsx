@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
-
+import { ExternalLink } from "lucide-react";
+import { openExternal, updateExternal } from "../utils/external-preview";
 interface PreviewProps {
   bundledCode: string;
   error: string;
@@ -132,7 +133,9 @@ const CodePreview: React.FC<PreviewProps> = ({
   const consoleRef = usePanelRef();
 
   const fullHtml = buildHtml(userHtml ?? DEFAULT_HTML);
-
+  useEffect(() => {
+    updateExternal(bundledCode, error, userHtml);
+  }, [bundledCode, error, userHtml]);
   const horizontalHandle = {
     height: 1,
     background: isDragging ? "#3b82f6" : "#f3efef",
@@ -210,7 +213,15 @@ const CodePreview: React.FC<PreviewProps> = ({
     <Panel defaultSize="50%" minSize="20%">
       <Group orientation="vertical" style={{ height: "100%" }}>
         {/* Preview */}
-        <Panel defaultSize="70%" minSize="20%">
+        <Panel defaultSize="70%" minSize="20%" style={{ position: "relative" }}>
+          <button
+            title="Open in new tab"
+            aria-label="Open in new tab"
+            onClick={() => openExternal(bundledCode, error, userHtml)}
+            className="absolute right-2 top-2 z-10 rounded bg-black/60 p-1.5 text-white hover:bg-black/80"
+          >
+            <ExternalLink size={16} />
+          </button>
           {error && (
             <pre
               style={{
@@ -222,7 +233,6 @@ const CodePreview: React.FC<PreviewProps> = ({
               {error}
             </pre>
           )}
-
           <iframe
             ref={iframe}
             title="preview-code"

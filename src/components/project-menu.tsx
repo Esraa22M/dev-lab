@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+import { auth } from "../firebase";
 import { useTypedSelector } from "../hooks/use-typed-selector";
 import { downloadProject } from "../utils/download-project";
+import ShareDialog from "./share-dialog";
 
 const field =
   "w-full rounded-lg border border-white/10 bg-[#0b0e1f] px-3 py-2 text-white";
@@ -12,10 +14,16 @@ const ProjectMenu = ({ id }: { id: string }) => {
   const dispatch = useDispatch();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [name, setName] = useState("");
   const [status, setStatus] = useState("active");
 
   if (!project) return null;
+
+  const user = auth.currentUser;
+  const isOwner = !project.ownerId || project.ownerId === user?.uid;
+  const canEdit =
+    isOwner || project.roles?.[user?.email?.toLowerCase() ?? ""] === "edit";
 
   const openSettings = () => {
     setName(project.name);
@@ -56,24 +64,43 @@ const ProjectMenu = ({ id }: { id: string }) => {
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-20 w-40 rounded-lg border border-white/10 bg-[#1a2040] py-1 shadow-xl">
-            <button className={item} onClick={openSettings}>
-              Settings
-            </button>
+            {canEdit && (
+              <button className={item} onClick={openSettings}>
+                Settings
+              </button>
+            )}
+            {user && isOwner && (
+              <button
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  setSharing(true);
+                }}
+              >
+                Share
+              </button>
+            )}
             <button className={item} onClick={download}>
               Download zip
             </button>
-            <button
-              className={`${item} text-red-400`}
-              onClick={() => {
-                setOpen(false);
-                if (confirm(`Delete ${project.name}?`))
-                  dispatch({ type: "projects/remove", id });
-              }}
-            >
-              Delete
-            </button>
+            {isOwner && (
+              <button
+                className={`${item} text-red-400`}
+                onClick={() => {
+                  setOpen(false);
+                  if (confirm(`Delete ${project.name}?`))
+                    dispatch({ type: "projects/remove", id });
+                }}
+              >
+                Delete
+              </button>
+            )}
           </div>
         </>
+      )}
+
+      {sharing && (
+        <ShareDialog project={project} onClose={() => setSharing(false)} />
       )}
 
       <dialog
