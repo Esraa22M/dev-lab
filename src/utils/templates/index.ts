@@ -43,10 +43,22 @@ export const INDEX_HTML = `<!DOCTYPE html>
   </body>
 </html>
 `;
+export const DEFAULT_PACKAGE_JSON = JSON.stringify(
+  {
+    name: "my-react-app",
+    dependencies: {
+      react: "^19.0.0",
+      "react-dom": "^19.0.0",
+    },
+  },
+  null,
+  2,
+);
 export const TEMPLATE_FILES: Record<string, string> = {
   "index.html": INDEX_HTML,
   "index.tsx": INDEX_TSX,
   "App.tsx": APP_TSX,
   "index.css": INDEX_CSS,
   "README.md": README_MD,
+  "package.json": DEFAULT_PACKAGE_JSON,
 };

@@ -1,20 +1,18 @@
 import { createStore, applyMiddleware } from "redux";
-import { ActionType } from "./action-types";
 import { thunk } from "redux-thunk";
+import { ActionType } from "./action-types";
 import reducers from "./reducers";
+import { startSync } from "../services/projects-sync";
+
 export const store = createStore(reducers, {}, applyMiddleware(thunk));
+
 store.dispatch({
   type: ActionType.INSERT_EDITOR_BEFORE,
-  payload: {
-    id: null,
-    type: "code",
-  },
+  payload: { id: null, type: "code" },
 });
 store.dispatch({
   type: ActionType.INSERT_EDITOR_BEFORE,
-  payload: {
-    id: null,
-    type: "text",
-  },
+  payload: { id: null, type: "text" },
 });
-const state = store.getState();
+
+export const ready = startSync(store);

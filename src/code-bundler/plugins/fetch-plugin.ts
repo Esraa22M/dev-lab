@@ -2,7 +2,7 @@ import * as esbuild from "esbuild-wasm";
 import axios from "axios";
 import localforage from "localforage";
 
-const fileCache = localforage.createInstance({
+export const fileCache = localforage.createInstance({
   name: "fileCache",
 });
 export const fetchPlugin = (files: Record<string, string>) => {

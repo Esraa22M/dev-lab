@@ -22,13 +22,16 @@ export const getExt = (path: string) =>
 
 export const getFileKind = (path: string): FileKind => {
   const ext = getExt(path);
-  if (["tsx", "ts", "jsx", "js", "css", "html"].includes(ext)) return "code";
+  if (["tsx", "ts", "jsx", "js", "css", "html", "json"].includes(ext))
+    return "code";
   if (ext === "md") return "markdown";
   return "text";
 };
+
 export const getLanguage = (path: string) => {
-  const ext = path.split(".").pop()?.toLowerCase();
+  const ext = getExt(path);
   if (ext === "css") return "css";
   if (ext === "html") return "html";
+  if (ext === "json") return "json";
   return "tsx";
 };

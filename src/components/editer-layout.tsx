@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { updatePackageJson } from "../utils/update-package-json";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import "./editer-layout.css";
 import CodePreview from "./code-preview";
@@ -40,12 +41,13 @@ export const EditorLayout: React.FC = () => {
   const codeFiles = useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(files).filter(([p]) => /\.(tsx?|jsx?|css)$/.test(p)),
+        Object.entries(files).filter(
+          ([p]) => p === "package.json" || /\.(tsx?|jsx?|css)$/.test(p),
+        ),
       ),
     [files],
   );
-  const skipSyntax =
-    activePath?.endsWith(".css") || activePath?.endsWith(".html");
+  const skipSyntax = /\.(css|html|json)$/.test(activePath ?? "");
   useEffect(() => {
     if (kind !== "code" || skipSyntax) {
       setErrors([]);
@@ -68,16 +70,31 @@ export const EditorLayout: React.FC = () => {
     });
   };
   useEffect(() => {
+    let cancelled = false;
+
     const timer = setTimeout(async () => {
       try {
-        const { code, err, errors } = await bundledCode(codeFiles);
+        const { code, err, errors, dependencies } =
+          await bundledCode(codeFiles);
+        if (cancelled) return;
+
         setCode({ code, err, errors });
+        if (err) return;
+
+        const next = updatePackageJson(codeFiles, dependencies);
+
+        if (next !== codeFiles) {
+          updateFile("package.json", next["package.json"]);
+        }
       } catch (err) {
-        setCode({ code: "", err: String(err), errors: [] });
+        if (!cancelled) setCode({ code: "", err: String(err), errors: [] });
       }
     }, 800);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [codeFiles]);
   const verticalHandle = {
     width: 1,

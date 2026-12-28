@@ -1,20 +1,34 @@
 import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./index.css";
-import { EditorLayout } from "./components/editer-layout";
-import TextEditor from "./components/text-editor/text-editor";
-import { Provider } from "react-redux";
+import AuthButton from "./components/auth-button";
+import NewProjectForm from "./components/new-project/new-project-form";
+import ProjectPage from "./pages/project-page";
 import { store } from "./state";
-import EditorList from "./components/editor-list/editor-list";
-const App = () => {
-  return (
-    <Provider store={store}>
-      <div>
-        <EditorList />
-      </div>
-    </Provider>
-  );
-};
+import { ready } from "./state/store";
 
 const root = createRoot(document.querySelector("#root")!);
-root.render(<App />);
+
+ready.then(() => {
+  root.render(
+    <Provider store={store}>
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <AuthButton />
+                <NewProjectForm />
+              </>
+            }
+          />
+          <Route path="/projects/:id" element={<ProjectPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </Provider>,
+  );
+});
