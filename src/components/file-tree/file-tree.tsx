@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAction } from "../../hooks/use-action";
+import { useCanEdit } from "../../hooks/use-can-edit";
 import { useTypedSelector } from "../../hooks/use-typed-selector";
 import { baseName, parentOf, toPaths } from "../../utils/folders";
 import FileIcon from "../file-icon";
@@ -63,15 +64,15 @@ const FileTree: React.FC = () => {
   );
   const { openFile, createFile, createFolder, deleteFile, deleteFolder } =
     useAction();
+  const canEdit = useCanEdit();
   const [closed, setClosed] = useState<string[]>([]);
-  const [selected, setSelected] = useState(""); // الحاجة المتظللة
+  const [selected, setSelected] = useState("");
   const [creating, setCreating] = useState<Creating | null>(null);
   const [deleting, setDeleting] = useState<{
     path: string;
     isFolder: boolean;
   } | null>(null);
 
-  // لما الفايل المفتوح يتغير (من التابات مثلًا): ظلليه وافتحي الفولدرات اللي فوقه
   useEffect(() => {
     if (!activePath) return;
     setSelected(activePath);
@@ -117,7 +118,7 @@ const FileTree: React.FC = () => {
     const path = fullPath(name);
     const parents = toPaths(path.split("/"));
     setClosed((list) => list.filter((p) => !parents.includes(p)));
-    setSelected(path); // الجديد هو اللي يتظلل
+    setSelected(path);
     if (creating?.type === "file") createFile(path);
     else createFolder(path);
   };
@@ -150,26 +151,28 @@ const FileTree: React.FC = () => {
             <FolderIcon size={16} />
             <span className="truncate">{baseName(folder)}</span>
           </span>
-          <span className="flex gap-0.5 opacity-0 group-hover:opacity-100">
-            <RowButton
-              hint="New File..."
-              onClick={() => setCreating({ type: "file", parent: folder })}
-            >
-              <FilePlus size={14} />
-            </RowButton>
-            <RowButton
-              hint="New Folder..."
-              onClick={() => setCreating({ type: "folder", parent: folder })}
-            >
-              <FolderPlus size={14} />
-            </RowButton>
-            <RowButton
-              hint="Delete"
-              onClick={() => setDeleting({ path: folder, isFolder: true })}
-            >
-              <Trash2 size={14} />
-            </RowButton>
-          </span>
+          {canEdit && (
+            <span className="flex gap-0.5 opacity-0 group-hover:opacity-100">
+              <RowButton
+                hint="New File..."
+                onClick={() => setCreating({ type: "file", parent: folder })}
+              >
+                <FilePlus size={14} />
+              </RowButton>
+              <RowButton
+                hint="New Folder..."
+                onClick={() => setCreating({ type: "folder", parent: folder })}
+              >
+                <FolderPlus size={14} />
+              </RowButton>
+              <RowButton
+                hint="Delete"
+                onClick={() => setDeleting({ path: folder, isFolder: true })}
+              >
+                <Trash2 size={14} />
+              </RowButton>
+            </span>
+          )}
         </div>
         {isOpen && renderLevel(folder, depth + 1)}
       </div>
@@ -192,7 +195,7 @@ const FileTree: React.FC = () => {
         <FileIcon path={path} />
         <span className="truncate">{baseName(path)}</span>
       </span>
-      {path !== "index.tsx" && path !== "index.html" && (
+      {canEdit && path !== "index.tsx" && path !== "index.html" && (
         <span className="opacity-0 group-hover:opacity-100">
           <RowButton
             hint="Delete"
@@ -222,31 +225,33 @@ const FileTree: React.FC = () => {
     <div className="flex h-full flex-col bg-ink-950 text-sm text-cream">
       <div className="flex items-center justify-between px-3 py-1.5">
         <span className="text-xs font-semibold uppercase">Explorer</span>
-        <div className="flex gap-1">
-          <HeaderButton
-            hint="New File..."
-            onClick={() =>
-              setCreating({ type: "file", parent: selectedFolder })
-            }
-          >
-            <FilePlus size={16} />
-          </HeaderButton>
-          <HeaderButton
-            hint="New Folder..."
-            onClick={() =>
-              setCreating({ type: "folder", parent: selectedFolder })
-            }
-          >
-            <FolderPlus size={16} />
-          </HeaderButton>
-        </div>
+        {canEdit && (
+          <div className="flex gap-1">
+            <HeaderButton
+              hint="New File..."
+              onClick={() =>
+                setCreating({ type: "file", parent: selectedFolder })
+              }
+            >
+              <FilePlus size={16} />
+            </HeaderButton>
+            <HeaderButton
+              hint="New Folder..."
+              onClick={() =>
+                setCreating({ type: "folder", parent: selectedFolder })
+              }
+            >
+              <FolderPlus size={16} />
+            </HeaderButton>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto" onClick={() => setSelected("")}>
         {renderLevel("", 0)}
       </div>
 
-      {creating && (
+      {canEdit && creating && (
         <NameDialog
           title={`New ${creating.type} in ${creating.parent || "root"}`}
           placeholder={creating.type === "file" ? "Button.tsx" : "components"}
@@ -255,7 +260,7 @@ const FileTree: React.FC = () => {
           onClose={() => setCreating(null)}
         />
       )}
-      {deleting && (
+      {canEdit && deleting && (
         <ConfirmDialog
           message={`Delete ${deleting.path}?`}
           onConfirm={() =>

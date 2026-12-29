@@ -66,7 +66,12 @@ const ShareDialog = ({
 
       <form onSubmit={invite} className="flex gap-2">
         <input
-          type="email"
+          type="text"
+          inputMode="email"
+          name="invite-member"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
           value={email}
           placeholder="name@gmail.com"
           onChange={(e) => setEmail(e.target.value)}

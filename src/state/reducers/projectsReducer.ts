@@ -2,12 +2,16 @@ import type { Project, ProjectsState } from "../types/project";
 
 type ProjectsAction =
   | { type: "projects/load"; projects: Project[] }
+  | { type: "projects/sync"; projects: Project[] }
   | { type: "projects/add"; project: Project }
   | { type: "projects/open"; id: string }
   | { type: "projects/remove"; id: string }
   | { type: "projects/update"; id: string; changes: Partial<Project> };
 
 const initialState: ProjectsState = { byId: {}, activeId: null };
+
+const toById = (projects: Project[]) =>
+  Object.fromEntries(projects.map((p) => [p.id, p]));
 
 const renamePackage = (files: Record<string, string>, name: string) => {
   const packageName =
@@ -35,10 +39,15 @@ const projectsReducer = (
 ): ProjectsState => {
   switch (action.type) {
     case "projects/load":
-      return {
-        byId: Object.fromEntries(action.projects.map((p) => [p.id, p])),
-        activeId: null,
-      };
+      return { byId: toById(action.projects), activeId: null };
+
+    // تحديث من السيرفر: المشروع المفتوح يفضل مفتوح
+    case "projects/sync": {
+      const byId = toById(action.projects);
+      const activeId =
+        state.activeId && byId[state.activeId] ? state.activeId : null;
+      return { byId, activeId };
+    }
 
     case "projects/add":
       return {
